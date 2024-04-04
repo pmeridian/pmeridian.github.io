@@ -1,0 +1,330 @@
+*{
+    font-family: 'Roboto', sans-serif;
+}
+
+/* *{
+    border: 1px solid red;
+} */
+body{
+    background-color: #F7F9FA;
+}
+
+input[type=range]{
+    height: 21px;
+}
+/* **************Navigation styles************* */
+nav {
+    background-color: #16333E;
+    height: 4rem;
+    text-align: center;
+    position: fixed;
+    top:0;
+    left:0;
+    z-index: 1000;
+    line-height: 1rem;
+}
+
+nav h5{
+    margin: 0;
+    line-height: 4rem;
+}
+nav a.brand-logo{
+    position : relative;
+    left : 5rem;
+    height: 4rem;
+}
+nav a.brand-logo img{
+    height: 2rem;
+    margin: 1rem auto;
+}
+
+/* ************ Conainer and Btn style ****************/
+.container{
+    width: 85%;
+}
+.container .row{
+    padding: 1rem;
+    background-color: white;    
+}
+.btn{
+    background-color: #011129
+}
+.btn:hover, .btn:focus, .btn:active{
+    background-color: #13284c
+}
+
+
+
+/* ************* Param Selection styles  ************** */
+[type="checkbox"].filled-in:checked+label:after{
+    background-color: #011129;
+    border : 2px solid #011129;
+}
+
+input[type=range]+.thumb{
+    background-color: #011129;
+}
+
+/***************** Chrome and firefox *********************/
+input[type="range"]::-moz-range-thumb{
+    border: 0.5px solid #000000;
+    background: #011129;
+    margin-top: -6px;
+    cursor: pointer;    
+}
+input[type=range]::-webkit-slider-thumb{
+  border: 0.5px solid #000000;
+  background: #011129;
+  margin-top: -6px;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-runnable-track
+input[type="range"]::-moz-range-track{
+    width: 100%;
+    height: 3.4px;
+    cursor: pointer;
+    border-radius: 1.5px;
+  }
+input[type=number]::-webkit-inner-spin-button, 
+input[type=number]::-webkit-outer-spin-button { 
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    margin: 0; 
+}
+
+/* ********************************************************** */
+
+
+.switch label input[type=checkbox]:checked+.lever{
+    background-color: #01102a8c;
+}
+
+.switch label input[type=checkbox]:checked+.lever:after{
+ background-color: #011129
+}
+
+.dropdown-content li>a, .dropdown-content li>span{
+    color: #011129;
+}
+
+/* **************** Algo Controls styles *************** */
+#next_step, #reset_algo, #shuffle_btn{
+    background-color:transparent;
+    box-shadow: none
+}
+#next_step i, #reset_algo i, #shuffle_btn i{
+    color: #011129;
+    font-size: 2rem;
+}
+#play_button i{
+    font-size: 2.5rem;
+}
+
+#play_pause_btns i:hover{
+    background-color: #0025211a;
+}
+
+#shuffle_btn{
+    margin:0 2rem 0 -3rem;
+}
+
+#play_pause_btns {
+    text-align: center;
+}
+
+#epoch_count #count{
+    font-size: 2rem;
+    font-weight: normal
+}
+
+#play_button{
+    background-color: #011129;
+}
+
+/* ***************************
+ Styles for Data select grid.
+*******************************/
+#data_preview_container{
+    /* border: 2px solid #011129; */
+    padding: 1rem;
+    /* max-width: 300px; */
+}
+
+.choose_draw{
+    display: flex;
+    justify-content: space-evenly;
+    width: 200px;
+    margin: 0 auto;
+    box-shadow: 0px 3px 3px -4px;
+}
+.choose_draw > a{
+    /* border: 1px solid; */
+    padding: 0 1rem;
+}
+.choose_draw > a.active{
+    color: #011129;
+    border-bottom: 2px solid #011129;
+    transition: none
+}
+
+.data_select_grid, .canvas_img_container{
+    border: 1px solid #0000002f;
+    height: 250px;
+    width: 250px;
+    background-color: white;
+    margin: 0px auto;
+    cursor: pointer;
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    padding: 1rem;
+}
+
+.canvas_img_container{
+    box-shadow: 0 0 4px -1px;
+    background-repeat: no-repeat;
+    background-position: center;
+    -webkit-background-size: cover;
+    -moz-background-size: cover;
+    -o-background-size: cover;
+    background-size: cover;
+}
+
+.data-item {
+    /* border: 1px solid; */
+    width: 33.333%;
+    height: 33.333%;
+}
+.data-item img {    
+    width : 100%;
+    height: 100%;
+    opacity: 0.5;
+}
+.data-item img:hover{
+    /* border : 1px solid #011129; */
+    /* border-radius: 5px; */
+    cursor: pointer;
+    box-shadow: 0px 0px 4px -1px;
+    opacity: 0.9;
+}
+
+.data-item.selected > img{
+    /* border: 2px solid #011129; */
+    opacity: 1;
+    box-shadow: 0px 0px 4px -1px;
+    /* border-radius: 5px; */
+
+}
+/* ***************************************** */
+
+/* ***** Remove Input field Top - margin */
+.input-field{
+    margin: 0px;
+}
+:not(input[type="range"]):focus{
+    border-bottom: 1px solid #011129 !important;
+}
+
+/* error class for text fields.. */
+input.error{
+    border-bottom: 2px solid #FFAB91 !important;
+}
+/* ********************************************** */
+/* Styles for algo_header(ie., running algo info) */
+/* ********************************************** */
+#alg_info {
+    /* padding-top: 1rem; */
+    margin-bottom: 5px;
+}
+
+#alg_info > div {
+    padding: 1rem;
+    text-align: center;
+}
+/* ********************************************** */
+
+
+
+/* ********************************************** 
+ Styles for Chart containers
+********************************************** */
+#chart_container, #loss_container {
+    /* border: 1px solid #011129; */
+    border-radius: 1.5%;
+    height: 350px;
+    width : 350px;
+    overflow: hidden;
+    margin : 10px;
+    
+}
+
+#loss_container{
+    height: 175px;
+    width : 300px;
+    margin: 0 auto;
+}
+
+
+/* ********************************************** */
+#alg_param_info{
+    margin : 12% auto;
+    /* max-width: 400px; */
+}
+#alg_param_info b{
+    font-weight : 450;
+}
+
+.weight-item{
+    margin: 10px 0;
+}
+.weight-item :first-child{
+    font-weight: 450;
+}
+
+
+/* ************* Foooter *********** */
+.page-footer{
+    background-color: #17333E;
+}
+ .row, .col{
+    /* border: 1px solid #13284c54; */
+}
+.page-footer .row{
+    background-color: #17333E;
+}
+.page-footer a{
+    color: #feb405;
+}
+
+@media only screen and (max-width: 370px) {
+    #chart_container {
+      width: 250px;
+      height: 250px;
+      margin-bottom: 2rem;
+    }
+    #loss_container{
+        width: 250px;
+    }
+    #feature_weights{
+        margin-left: 0 !important;
+    }
+  }
+
+.modebar {
+    display: none !important;
+}
+
+@media only screen and (max-width: 480px) and (min-width: 371px){
+    #chart_container {
+        width: 300px;
+        height: 300px;
+        margin-bottom: 2rem;
+      }
+      #loss_container{
+          width: 250px;
+      }
+      #alg_param_info{
+        max-width: 250px;
+    }
+}

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Logistic Regression - ML playground</title>
+   <!-- add favicon to the tool-bar. -->
+    <link rel="icon" href="https://zone1-otkgute.netdna-ssl.com/wp-content/uploads/2017/09/aifav.png" sizes="32x32" />
+    <link rel="icon" href="https://zone1-otkgute.netdna-ssl.com/wp-content/uploads/2017/09/aifav.png" sizes="192x192"/>
+    <link rel="apple-touch-icon-precomposed" href="https://zone1-otkgute.netdna-ssl.com/wp-content/uploads/2017/09/aifav.png" />
+    <meta name="msapplication-TileImage" content="https://zone1-otkgute.netdna-ssl.com/wp-content/uploads/2017/09/aifav.png" />
+   
+    <!--Import Google Icon Font-->
+    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500|Material+Icons" rel="stylesheet" type="text/css">
+    
+    <!--Import materialize.css-->
+    <link type="text/css" rel="stylesheet" href="css/materialize.min.css"  media="screen,projection"/>
+
+    <!-- adding css to our path-->
+    <link rel="stylesheet" href="css/normalize.css"/>
+    <link rel="stylesheet" href="css/main.css" />
+    <link rel="stylesheet" href="css/draw_canvas.css" />
+    
+</head>
+<body>
+    
+    <!-- ----------------------------------------------------- -->
+    <!-- --------------------------------------------------- -->
+    <!-- ------ Nav nar with tabs in them. -->
+    <nav>
+        <h5>Logistic Regression</h5>
+    </nav>
+    
+    <!-- ----------------------------------------------------- -->
+    <!-- -------------- CANVAS TO DRAW THE DATA -------------- -->
+    <!-- ----------------------------------------------------- -->
+    <div class="overlay">
+        <div class="container">
+            
+            <div class="row" style="padding-top:4rem">
+
+                <!-- Canvas that can filt ontp -->
+                <div class="col s12 m6  push-m3 l4 push-l1 center-align canvas_container">
+                    <canvas id ="canvas" width="300" height="300"></canvas>
+                    <br/>
+                    <button class="btn waves-effect waves-dark z-depth-1"
+                            id = "canvas_clear">
+                        Clear Canvas
+                    </button>
+                </div>
+
+                <!-- Controls on how to draw points on canvas. -->
+                <div class="col s12 m8 push-m2 l4 push-l2 center-align">
+                    <div class="canvas_controls left-align">
+                    <!-- sliders for cluster size and delay between drawing between each cluster -->
+                        <div class="range-field">
+                            <b>Points Per Click : </b> <span class="ppc_text">4</span>
+                            <input type="range" id="ppc" min="1" max="5" value="4" />
+                        </div>
+                        <div class="range-field">
+                            <b>Delay (ms) : </b> <span class="delay_text">50</span>
+                            <input type="range" id="delay" min="50" max="200" value="50" />
+                        </div>
+
+                        <!-- slider to select the radius -->
+                        <div class="range-field">
+                            <b>Cluster radius (px) : </b> <span class="radius_text">10</span>
+                            <br/>
+                            <input type="range" id="radius" min="5" max="25" value="10" />
+                        </div>
+
+                        <!-- Check box for train and test points (+ve and -ve separately) -->
+                        <div style="display: flex;margin: 1rem 0">
+                                <div style="border: 0px solid;">
+                                    <input id="train_pos" class="with-gap" name="train_test_select" type="radio" checked/>   
+                                    <label for="train_pos">Train(+ve)</label>
+
+                                    <input id="test_pos" name="train_test_select" type="radio"/>   
+                                    <label for="test_pos">Test(+ve)</label>
+                                </div>
+                                <div style="border: 0px solid;">
+                                    <input id="train_neg" class="with-gap" name="train_test_select" type="radio" />  
+                                    <label for="train_neg">Train(-ve)</label>
+                                        
+                                    <input id="test_neg" name="train_test_select" type="radio" />  
+                                    <label for="test_neg">Test(-ve)</label>
+                                </div>
+                        </div>
+
+                        <div style="margin-top: 3rem;">
+                            <button class=" btn waves-effect waves-blue z-depth-1"
+                                id="canvas_data_update">
+                                Update data
+                            </button>
+                            <button class="btn waves-effect waves-black z-depth-1"
+                                    id="overlay_close">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+          
+    </div>
+            
+
+
+    <!-- --------------------------------------------------- -->
+    <!-- ------------------ Body Content ------------------- -->
+    <!-- --------------------------------------------------- -->
+
+    <div class="container" style="margin-top:4rem">
+        <form id="update_params" action="ram.html">
+            <!-- Container that holds the data and parameter selection. -->
+            <div class="row z-depth-1">
+                
+                <!-- ---------------------------------------------------------------- -->
+                <!-- This section contains Grid for selecting the dataset...      -->
+                <!-- ---------------------------------------------------------------- -->
+                <div class="col s12 m6 l4" id="data_preview_container">
+                    <div class=choose_draw>
+                        <a id="choose_btn" class="active waves-effect btn-flat">Choose</a>
+                        <a id="draw_btn" class=" waves-effect  btn-flat">Draw</a> 
+                    </div>
+                    
+                    <!-- Grid for choosing the right dataset -->
+                    <div class="data_select_grid ">
+                        <div class="data-item selected" path = "data_files/1_separable.csv">
+                            <img src="img/data_1.png" title="fully separable"/>
+                        </div>
+                        <div class="data-item" path = "data_files/2_separable.csv">
+                                <img src="img/data_2.png" title="just separable"/>
+                        </div>
+                        <div class="data-item" path = "data_files/3_moons_mild_noise.csv">
+                                <img src="img/data_3.PNG" title="Moons" />
+                        </div>
+                        <div class="data-item" path = "data_files/4_moons_more_noise.csv" >
+                                <img src="img/data_4.png" title="Noisy Moons"/>
+                        </div>
+                        <div class="data-item" path="data_files/5_circles_mild_noise.csv">
+                                <img src="img/data_5.png" title="Concentric circles"/>
+                        </div>
+                        <div class="data-item" path="data_files/6_circles_high_noise.csv">
+                                <img src="img/data_6.png" title="Noisy Concentric Cirlces"/>
+                        </div>
+                        <div class="data-item" path="data_files/7_ex-or.csv">
+                                <img src="img/data_7.png" title="EX-OR data"/>
+                        </div>
+                        <div class="data-item" path="data_files/8_mild_noise_spiral.csv">
+                                <img src="img/data_8.png" title="Spiral" />
+                        </div>
+                        <div class="data-item" path="data_files/9_noisy_spiral.csv">
+                                <img src="img/data_9.png" title="Noisy Spiral"/>
+                        </div>
+                    </div>
+                    
+                    <!-- Preview image for the canvas  -->
+                    <div class="canvas_img_container btn tooltipped hide"
+                        data-position='bottom' data-delay='10' data-delay="10" type="submit"
+                        data-tooltip='Click to Update or generate the data'>
+                        <!-- <img id="canvasImg" alt="click to Update or "/> -->
+                    </div>
+                </div>
+
+                <!-- ---------------------------------------------------------------- -->
+                <!-- This section contains hyper parameters for the the LR algorithm  -->
+                <!-- ---------------------------------------------------------------- -->
+                <!-- Dropdpwn for Feature selection..  -->
+                <div class="col s12 m6 l8">
+                        <br>
+                        <b>Write features in ' , ' saperated values : (Use ' . ' 
+                            for element wise operations) </b><br>
+                        <div class="input-field" style="display: none;">
+                            <select id='selected_features' multiple>
+                                <option value="X_1"  selected >  X_1 </option>
+                                <option value="X_2" selected >  X_2 </option>
+                                <option value="square(X_1)">  (X_1)^2  </option>
+                                <option value="square(X_2)">  (X_2)^2 </option>
+                                <option value="dotMultiply(X_1, X_2)">  (X_1)*(X_2) </option>
+                                <option value="sin(X_1)">  sin(X_1) </option>
+                                <option value="sin(X_2)">  sin(X_2) </option>
+                            </select>
+                        </div>
+                        <div class="input-field">
+                            <input spellcheck="false" id="written_features" 
+                            type="text" value="X1, X2">
+                        </div>
+                </div> <!-- end of Feature selection..-->
+                
+                <!-- add label and text field value for the data. -->
+                <div class="col s12 m6 l4">
+                    <b>Learning Rate : (1e-3 <= alpha <= 10)</b>
+                    <input type="number" id="l_rate" step="0.001" value="0.1"
+                     min="0.001" max="10" placeholder="alpha" required>
+                    <label for="l_rate"></label>
+                </div> <!-- added label and text filed --> 
+
+                <!-- slider for batch_size if we want to use stochastic gradient descent -->
+                <div class="col s12 m6 l4">
+                    <div class="col s6 switch">
+                        <label>
+                            GD
+                            <input type='checkbox' id="use_stochastic" checked="avunu">
+                            <span class="lever"></span>
+                            Batch SGD
+                        </label>
+                    </div>
+                    <div class="col s6 ">
+                        <b>Batch Size : </b> <span class="bs_val">10</span>
+                    </div>
+                    <br/><br/>
+                    <div class="col s12 range-field">
+                        <input type="range" id="batch" min="1" max="50" value="10" />
+                    </div>
+                </div><!-- ENd of batch_size slider and stochastic selection -->
+
+                <div class="col s12 m6 l8">
+                    <!-- Choose L1 or L2 or both(Elastic Net) -->
+                    <div class="input-field col s6">    
+                        <b>Regularization : </b>
+                        <select id="choose_regs">
+                            <option selected value="0">None</option>
+                            <option value="1"> L1 </option>
+                            <option value="2"> L2 </option>
+                        </select>
+                    </div>
+                    <!-- Regularization parameter ( Lambda )  -->
+                    <div class="col s6">
+                        <b> Lambda</b>
+                        <input type="number" id="regl_param" disabled required
+                        placeholder=" Regularization parameter.. ">
+                    </div>
+                </div>
+                <!-- Button to update the dataset and algorithm properties. -->
+            <div class="col s12 center-align" style="margin-bottom: 1rem">
+                <div class="col s6 offset-s3">
+                    <button class="btn waves-effect waves-light z-depth-1"
+                            data-position='right' data-delay='100' data-enterDelay=0  type="submit"
+                            data-tooltip='It will reset all the current progress if there is any.'
+                            id = "algo_update_btn">
+                        Update
+                    </button>
+                </div>
+            </div> <!-- Button to update the data -->
+            <div class="divider"></div>
+
+            </div>
+        </form>        
+        
+        <!-- div for pause___play__step__reset buttons -->
+        <div class="row z-depth-1" id="alg_info">
+        
+            <div class="col s12 m6 l4" id="play_pause_btns"  >
+                <!-- Shuffle the data and weights -->
+                <button class="btn-floating btn-small waves-effect" id = "shuffle_btn"
+                title="re-initialize weights">
+                    <i class="material-icons">shuffle</i>
+                </button>
+
+                <!-- Reset button-->
+                <button class="btn-floating btn-small waves-effect" title="Reset" id='reset_algo'>
+                        <i class="material-icons">replay</i>
+                </button>
+                <!-- Play button-->
+                <button class="btn-floating btn-large waves-effect waves-light" title="Pause/Play"
+                        id='play_button'>
+                        <i class="material-icons">play_arrow</i>
+                </button>
+                <!-- Play button-->
+                <button class=" btn-floating btn-small waves-effect " title="One Step" id='next_step'>
+                        <i class="material-icons">skip_next</i>
+                </button>
+
+            </div>
+            
+            <div class="col s12 m6 l2" id="epoch_count" >
+                <span>Epoch </span> <br>
+                <b id="count">000,000</b>
+            </div>
+            
+            <div class="col s12 m6 l3" id="loss_info">
+                <b style="display :block; margin-bottom: 10px">Log Loss </b>
+                <span style="font-weight: 400;">Train Loss : </span>
+                    <span id="train_loss"> --- </span><br>
+                <span style="font-weight: 300;">Test Loss &nbsp;&nbsp;:</span>
+                    <span id="test_loss"> --- </span>
+            </div>
+
+            <div class="col s12 m6 l3" id="accuracy_info">
+                <b style="display :block; margin-bottom: 10px">Accuracy </b>
+                <span style="font-weight: 400;">Train : </span>
+                    <span id="train_acc"> --- </span><br>
+                <span style="font-weight: 300;">Test &nbsp;&nbsp;:</span>
+                    <span id="test_acc"> --- </span>
+            </div>
+
+        </div>
+        
+        <!-- Visualizations of running algorithm-->
+        <div class="row" style="box-shadow:0px 0px 3px -1px">
+            
+            <div class="col s12 m12 l6 xl4 center-align">
+                <div style="width:300px;margin: 0 auto;">
+                    <div class="col s12 left-align">
+                        <input type="checkbox" class="filled-in" id ='disc_db' />
+                        <label for="disc_db">Discretize output</label>
+                    </div>
+                    <div id="chart_container">
+                        <!-- Plotly chart will be drawn inside this DIV -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loss_container and algo_params information. -->
+            <div class="col s12 m6 l6 xl4" >
+                <div style="max-width: 400px;margin:0 auto;">
+                    <div id="loss_container">
+                        <!-- Train and test loss will appear here.-->
+                    </div>
+                    <div class="col s12" id="alg_param_info">
+                        <div class="col s6"> <b>Learning Rate  </b></div><div class="col s1"> : </div>
+                            <div class="col s3 l_rate"><span>---</span></div>
+                        <div class="col s6"> <b> Batch SGD </b> </div><div class="col s1"> : </div>
+                            <div class="col s3 is_sgd"><span>---</span></div> 
+                        <div class="col s6"> <b>Batch Size   </b></div><div class="col s1"> : </div>
+                            <div class="col s3 bs"><span>---</span></div> 
+                        <div class="col s6"> <b>Regularization  </b></div><div class="col s1"> : </div>
+                            <div class="col s3 is_reg" ><span>---</span> </div>
+                        <div class="col s6"> <b>Reg. Param </b></div><div class="col s1"> : </div>
+                            <div class="col s3 reg_lambda"><span>---</span> </div> 
+                    </div>
+                </div>
+            </div> 
+
+            <!-- Features amd their weights.-->
+            <div class="col s12 m5 push-m1 l8 push-l4 xl3"
+             id="feature_weights" style="margin-top: 1rem;margin-left: 2rem;">
+                
+            </div>
+
+        </div>
+
+    </div>
+
+    <footer class="page-footer">
+        <div class="container">
+            <div class="row">
+                <div class="col s12 m6">
+                    <h3>Credits</h3>
+                    <p class="grey-text text-lighten-4">
+                        Based on <a href="https://github.com/ramsane/ml-playground" target="_blank">
+                        this github repository</a> which is inspired from  <a href="https://playground.tensorflow.org/" target="_blank">
+                        Tensorflow Playground</a>. 
+                    </p>
+                </div>
+    </div>
+    </footer>
+</body>
+
+
+<!--We will add all of our javascript files at the end of body for optimized loading....-->
+<!-- Adding JQuery to the path. -->
+<script src="js/jquery.min.js"></script>
+<script type="text/javascript" src="js/materialize.min.js"></script>
+
+<!-- adding math.js library to our path.-->
+<script src="js/math.min.js" ></script>
+<!-- Plotly.js -->
+<script src="js/plotly-latest.min.js"></script>
+<script src='js/jquery.csv.min.js'></script>
+
+
+
+<!-- Adding our custom javascript file.. -->
+<script src="js/main.js"></script>
+<script src="js/draw_plot.js"></script>
+<script src="js/run_logistic_gradient.js"></script>
+<script src="js/draw_canvas.js"></script>
+
+</html>
