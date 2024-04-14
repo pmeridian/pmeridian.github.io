@@ -225,13 +225,10 @@ Based on <a href="https://github.com/karpathy/forestjs">Github</a> <br />
 <div id="optsdiv">
 <div style="width:400px; margin-left: 10px;"><div id="slider1"></div><br/><span id="treesreport">number of trees = 100</span> (set this high for smoother and more regularized final prediction. Higher = always better, but slower.)</div>
 <div style="width:400px; margin-right: 10px;"><div id="slider2"></div><br/><span id="depthreport">max depth = 4</span> (depth of each tree in the forest. Set this higher when more complicated decision boundaries are needed (but runs exponentially slower and can be more prone to overfitting if not enough trees). Usually if you can afford many trees and resources you want to set this higher.)</div>
-<div style="width:400px; margin-right: 10px;"><div id="slider3"></div><br/><span id="triesreport">hypotheses / node = 10</span> (number of random hypotheses considered at each node during training. Setting this too high puts you in danger of overfitting your data because nodes in the forest lose variety.)</div>
 <br />
 <button type="button" onclick="drawSoft= !drawSoft; dirty= true;">Toggle drawing: hard or soft assignment.</button>
-
 <br />
 </div>
-
 
 </body>
 </html>
