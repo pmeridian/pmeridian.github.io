@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Minimax / Alpha–Beta (Live SVG Demo)</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --text: #e8ecff;
+      --muted: #aab3d6;
+      --stroke2: rgba(232,236,255,.14);
+      --accent: #7aa7ff;
+      --prune: #ff7ad9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: radial-gradient(1200px 900px at 20% 0%, #17234c 0%, var(--bg) 50%);
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--stroke2);
+      display: grid;
+      gap: 10px;
+      background: linear-gradient(180deg, rgba(18,26,51,.9), rgba(18,26,51,.55));
+      backdrop-filter: blur(10px);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--stroke2);
+      border-radius: 12px;
+      background: rgba(255,255,255,.04);
+    }
+    label { font-size: 12px; color: var(--muted); }
+    input[type="number"], input[type="range"] { accent-color: var(--accent); }
+    input[type="number"]{
+      width: 88px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--stroke2);
+      background: rgba(0,0,0,.2);
+      color: var(--text);
+      outline: none;
+    }
+    button {
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--stroke2);
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform .05s ease, background .2s ease;
+      user-select: none;
+    }
+    button:hover { background: rgba(255,255,255,.10); }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      border-color: rgba(122,167,255,.45);
+      background: rgba(122,167,255,.18);
+    }
+    button.danger {
+      border-color: rgba(255,107,107,.4);
+      background: rgba(255,107,107,.12);
+    }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+
+    .stats {
+      display: grid;
+      grid-auto-flow: column;
+      gap: 10px;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .k { color: var(--text); font-weight: 650; }
+
+    main { position: relative; overflow: hidden; }
+    .canvasWrap { position: absolute; inset: 0; padding: 10px; }
+    svg {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--stroke2);
+      border-radius: 16px;
+      background: rgba(0,0,0,.16);
+    }
+    .hint {
+      position: absolute;
+      right: 16px;
+      bottom: 14px;
+      font-size: 12px;
+      color: rgba(232,236,255,.55);
+      pointer-events: none;
+    }
+
+    .edge { stroke: rgba(232,236,255,.18); stroke-width: 1.2; }
+    .edge.pruned { stroke: rgba(255,122,217,.35); stroke-dasharray: 5 4; }
+
+    .node rect {
+      fill: rgba(255,255,255,.05);
+      stroke: rgba(232,236,255,.18);
+      stroke-width: 1.2;
+      rx: 10; ry: 10;
+    }
+    .node text { fill: var(--text); font-size: 12px; }
+    .node .sub { fill: rgba(232,236,255,.68); font-size: 11px; }
+    .node .tiny { fill: rgba(232,236,255,.60); font-size: 10px; }
+
+    .node.visited rect { stroke: rgba(122,167,255,.70); }
+    .node.active rect { stroke: rgba(255,204,102,.90); stroke-width: 2.2; }
+    .node.done rect { stroke: rgba(71,209,140,.75); }
+    .node.pruned rect {
+      stroke: rgba(255,122,217,.80);
+      stroke-dasharray: 6 4;
+      fill: rgba(255,122,217,.06);
+    }
+
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      font-size: 12px; color: var(--muted);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display:inline-block; margin-right: 6px; }
+    .dot.v { background: rgba(122,167,255,.35); border: 1px solid rgba(122,167,255,.75); }
+    .dot.a { background: rgba(255,204,102,.22); border: 1px solid rgba(255,204,102,.85); }
+    .dot.d { background: rgba(71,209,140,.18); border: 1px solid rgba(71,209,140,.75); }
+    .dot.p { background: rgba(255,122,217,.10); border: 1px dashed rgba(255,122,217,.85); }
+    .footerNote { font-size: 12px; color: rgba(232,236,255,.55); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <div class="pill">
+        <label>Depth</label>
+        <input id="depth" type="number" min="1" max="8" value="2" />
+      </div>
+
+      <div class="pill">
+        <label>Branching</label>
+        <input id="branching" type="number" min="2" max="5" value="3" />
+      </div>
+
+      <div class="pill">
+        <label>Leaf range</label>
+        <span style="font-size:12px;color:var(--muted)">min</span>
+        <input id="vmin" type="number" min="-99" max="99" value="-10" />
+        <span style="font-size:12px;color:var(--muted)">max</span>
+        <input id="vmax" type="number" min="-99" max="99" value="10" />
+      </div>
+
+      <div class="pill">
+        <label>Use α–β pruning</label>
+        <input id="useAB" type="checkbox" checked />
+      </div>
+
+      <div class="pill">
+        <label>Good move ordering</label>
+        <input id="goodOrder" type="checkbox" checked />
+      </div>
+
+      <div class="pill" style="min-width: 220px;">
+        <label>Speed</label>
+        <input id="speed" type="range" min="0" max="1000" value="220" style="width:140px" />
+        <span id="speedLabel" style="font-size:12px;color:var(--muted)">220 ms/step</span>
+      </div>
+
+      <button id="gen" class="primary">Generate random tree</button>
+      <button id="run" class="primary">Run (live)</button>
+      <button id="step">Step</button>
+      <button id="reset" class="danger">Reset</button>
+
+      <div class="stats">
+        <div>Visited: <span id="visited" class="k">0</span></div>
+        <div>Pruned nodes: <span id="pruned" class="k">0</span></div>
+        <div>Cutoffs: <span id="cutoffs" class="k">0</span></div>
+        <div>Result (root): <span id="result" class="k">—</span></div>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content: space-between;">
+      <div class="legend">
+        <span><span class="dot v"></span>Visited</span>
+        <span><span class="dot a"></span>Active</span>
+        <span><span class="dot d"></span>Done</span>
+        <span><span class="dot p"></span>Pruned (α–β only)</span>
+      </div>
+      <div class="footerNote">Try: α–β ON/OFF and Good move ordering ON/OFF on the same tree → same result, different pruning.</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="canvasWrap">
+      <svg id="svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+  </main>
+
+<script>
+/** =========================
+ *  Data model
+ *  ========================= */
+let NODE_ID = 0;
+
+class Node {
+  constructor(depth, isLeaf=false, value=null) {
+    this.id = NODE_ID++;
+    this.depth = depth;
+    this.children = [];
+    this.isLeaf = isLeaf;
+    this.leafValue = value;       // fixed utility at leaf
+    this.value = null;            // minimax value filled in during search
+    this.role = null;             // "MAX" / "MIN"
+    this.alpha = null;
+    this.beta = null;
+    this.state = "idle";          // idle | visited | active | done | pruned
+    this.pruned = false;
+    this.cutoffAt = false;
+    this.x = 0; this.y = 0;
+
+    // for ordering toggle
+    this._originalChildren = null; // snapshot of initial order
+  }
+}
+
+/** =========================
+ *  Random tree generator
+ *  ========================= */
+function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+function generateRandomTree(depth, branching, vmin, vmax) {
+  NODE_ID = 0;
+  function build(d) {
+    if (d === depth) return new Node(d, true, randInt(vmin, vmax));
+    const n = new Node(d, false, null);
+    for (let i = 0; i < branching; i++) n.children.push(build(d + 1));
+    return n;
+  }
+  const root = build(0);
+  snapshotOriginalOrder(root);
+  return root;
+}
+
+function snapshotOriginalOrder(root) {
+  (function dfs(n){
+    n._originalChildren = n.children.slice();
+    n.children.forEach(dfs);
+  })(root);
+}
+
+function restoreOriginalOrder(root) {
+  (function dfs(n){
+    if (n._originalChildren) n.children = n._originalChildren.slice();
+    n.children.forEach(dfs);
+  })(root);
+}
+
+/** =========================
+ *  "Good move ordering" (perfect information ordering using leaf bounds)
+ *  - For MAX nodes: explore children with higher potential first (desc of maxLeaf)
+ *  - For MIN nodes: explore children with lower potential first (asc of minLeaf)
+ *  This is intentionally "strong" so students SEE pruning differences clearly.
+ *  ========================= */
+function computeLeafBounds(node) {
+  if (node.isLeaf) return { min: node.leafValue, max: node.leafValue };
+  let mn = Infinity, mx = -Infinity;
+  for (const c of node.children) {
+    const b = computeLeafBounds(c);
+    mn = Math.min(mn, b.min);
+    mx = Math.max(mx, b.max);
+  }
+  return { min: mn, max: mx };
+}
+
+function applyGoodOrdering(root) {
+  // compute bounds once
+  const boundsMap = new Map();
+  (function dfs(n){
+    const b = computeLeafBounds(n);
+    boundsMap.set(n.id, b);
+    n.children.forEach(dfs);
+  })(root);
+
+  (function reorder(n){
+    const role = roleForDepth(n.depth);
+    if (!n.isLeaf && n.children.length > 1) {
+      if (role === "MAX") {
+        n.children.sort((a,b) => boundsMap.get(b.id).max - boundsMap.get(a.id).max);
+      } else {
+        n.children.sort((a,b) => boundsMap.get(a.id).min - boundsMap.get(b.id).min);
+      }
+    }
+    n.children.forEach(reorder);
+  })(root);
+}
+
+/** =========================
+ *  Layout
+ *  ========================= */
+function maxDepth(root) {
+  let md = 0;
+  (function dfs(n){ md = Math.max(md, n.depth); n.children.forEach(dfs); })(root);
+  return md;
+}
+
+function layoutTree(root, width, height, margin=60) {
+  const leaves = [];
+  (function collect(n){
+    if (n.isLeaf) { leaves.push(n); return; }
+    n.children.forEach(collect);
+  })(root);
+
+  const leafCount = Math.max(1, leaves.length);
+  leaves.forEach((leaf, i) => {
+    leaf.x = margin + (width - 2*margin) * (i / Math.max(1, leafCount - 1));
+  });
+
+  (function setInternalX(n){
+    if (n.isLeaf) return n.x;
+    const xs = n.children.map(setInternalX);
+    n.x = xs.reduce((a,b)=>a+b,0) / xs.length;
+    return n.x;
+  })(root);
+
+  const md = maxDepth(root) || 1;
+  (function setY(n){
+    n.y = margin + (height - 2*margin) * (n.depth / md);
+    n.children.forEach(setY);
+  })(root);
+}
+
+/** =========================
+ *  SVG rendering
+ *  ========================= */
+const svg = document.getElementById("svg");
+const W = 1200, H = 700;
+
+function clearSVG() { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+
+function nodeClass(n) {
+  const cls = ["node"];
+  if (n.state === "visited") cls.push("visited");
+  if (n.state === "active") cls.push("active");
+  if (n.state === "done") cls.push("done");
+  if (n.pruned || n.state === "pruned") cls.push("pruned");
+  return cls.join(" ");
+}
+
+function fmt(x) {
+  if (x === Infinity) return "+∞";
+  if (x === -Infinity) return "−∞";
+  return String(x);
+}
+
+function roleForDepth(d) { return (d % 2 === 0) ? "MAX" : "MIN"; }
+function roleSymbol(role) { return role === "MAX" ? "▲" : "▼"; }
+
+function renderNode(n) {
+  const g = document.createElementNS("http://www.w3.org/2000/svg","g");
+  g.setAttribute("class", nodeClass(n));
+  g.setAttribute("transform", `translate(${n.x},${n.y})`);
+
+  const boxW = 120, boxH = 70;
+  const rect = document.createElementNS("http://www.w3.org/2000/svg","rect");
+  rect.setAttribute("x", -boxW/2);
+  rect.setAttribute("y", -boxH/2);
+  rect.setAttribute("width", boxW);
+  rect.setAttribute("height", boxH);
+  g.appendChild(rect);
+
+  const role = n.role ?? roleForDepth(n.depth);
+  const title = document.createElementNS("http://www.w3.org/2000/svg","text");
+  title.setAttribute("text-anchor","middle");
+  title.setAttribute("y", -14);
+  title.textContent = `${roleSymbol(role)} ${role}  #${n.id}`;
+  g.appendChild(title);
+
+  const val = document.createElementNS("http://www.w3.org/2000/svg","text");
+  val.setAttribute("text-anchor","middle");
+  val.setAttribute("y", 6);
+  val.setAttribute("class","sub");
+  if (n.isLeaf) val.textContent = `leaf = ${n.leafValue}`;
+  else val.textContent = (n.value !== null) ? `value = ${n.value}` : `value = ?`;
+  g.appendChild(val);
+
+  const ab = document.createElementNS("http://www.w3.org/2000/svg","text");
+  ab.setAttribute("text-anchor","middle");
+  ab.setAttribute("y", 26);
+  ab.setAttribute("class","tiny");
+  const a = (n.alpha === null) ? "−∞" : fmt(n.alpha);
+  const b = (n.beta  === null) ? "+∞" : fmt(n.beta);
+  ab.textContent = `α=${a}   β=${b}`;
+  g.appendChild(ab);
+
+  return g;
+}
+
+function render(root) {
+  clearSVG();
+
+  const edges = [];
+  (function dfs(n){
+    n.children.forEach(c => edges.push([n,c]));
+    n.children.forEach(dfs);
+  })(root);
+
+  edges.forEach(([a,b]) => {
+    const line = document.createElementNS("http://www.w3.org/2000/svg","line");
+    line.setAttribute("x1", a.x);
+    line.setAttribute("y1", a.y);
+    line.setAttribute("x2", b.x);
+    line.setAttribute("y2", b.y);
+    line.setAttribute("class", "edge" + (b.pruned ? " pruned" : ""));
+    svg.appendChild(line);
+  });
+
+  const nodes = [];
+  (function dfs(n){ nodes.push(n); n.children.forEach(dfs); })(root);
+  nodes.forEach(n => svg.appendChild(renderNode(n)));
+}
+
+/** =========================
+ *  Step generator (Minimax or Alpha–Beta)
+ *  ========================= */
+function* searchSteps(root, depthLimit, useAlphaBeta) {
+  const visitedSet = new Set();
+  let visitedCount = 0;
+  let prunedCount = 0;
+  let cutoffCount = 0;
+
+  function markPrunedSubtree(n) {
+    (function dfs(x){
+      if (!x.pruned) { x.pruned = true; x.state = "pruned"; prunedCount++; }
+      x.children.forEach(dfs);
+    })(n);
+  }
+
+  function* dfs(node, depthLeft, alpha, beta, maximizing) {
+    if (node.pruned) return null;
+
+    node.role = maximizing ? "MAX" : "MIN";
+    node.alpha = alpha; node.beta = beta;
+
+    if (!visitedSet.has(node.id)) { visitedSet.add(node.id); visitedCount++; }
+    node.state = "active";
+    yield { type: "visit", visitedCount, prunedCount, cutoffCount };
+
+    if (depthLeft === 0 || node.isLeaf) {
+      const val = node.isLeaf ? node.leafValue : 0;
+      node.value = val;
+      node.state = "done";
+      yield { type: "eval", visitedCount, prunedCount, cutoffCount };
+      return val;
+    }
+
+    if (maximizing) {
+      let best = -Infinity;
+      for (let i = 0; i < node.children.length; i++) {
+        const child = node.children[i];
+        if (child.pruned) continue;
+
+        const v = yield* dfs(child, depthLeft - 1, alpha, beta, false);
+        if (v === null) continue;
+
+        best = Math.max(best, v);
+        alpha = Math.max(alpha, best);
+
+        node.value = best;
+        node.alpha = alpha; node.beta = beta;
+        yield { type: "propagate", visitedCount, prunedCount, cutoffCount };
+
+        if (useAlphaBeta && alpha >= beta) {
+          cutoffCount++;
+          node.cutoffAt = true;
+          for (let j = i + 1; j < node.children.length; j++) {
+            const sib = node.children[j];
+            if (!sib.pruned) markPrunedSubtree(sib);
+          }
+          yield { type: "cutoff", visitedCount, prunedCount, cutoffCount };
+          break;
+        }
+      }
+      node.value = best;
+      node.alpha = alpha; node.beta = beta;
+      node.state = "done";
+      yield { type: "done", visitedCount, prunedCount, cutoffCount };
+      return best;
+
+    } else {
+      let best = Infinity;
+      for (let i = 0; i < node.children.length; i++) {
+        const child = node.children[i];
+        if (child.pruned) continue;
+
+        const v = yield* dfs(child, depthLeft - 1, alpha, beta, true);
+        if (v === null) continue;
+
+        best = Math.min(best, v);
+        beta = Math.min(beta, best);
+
+        node.value = best;
+        node.alpha = alpha; node.beta = beta;
+        yield { type: "propagate", visitedCount, prunedCount, cutoffCount };
+
+        if (useAlphaBeta && alpha >= beta) {
+          cutoffCount++;
+          node.cutoffAt = true;
+          for (let j = i + 1; j < node.children.length; j++) {
+            const sib = node.children[j];
+            if (!sib.pruned) markPrunedSubtree(sib);
+          }
+          yield { type: "cutoff", visitedCount, prunedCount, cutoffCount };
+          break;
+        }
+      }
+      node.value = best;
+      node.alpha = alpha; node.beta = beta;
+      node.state = "done";
+      yield { type: "done", visitedCount, prunedCount, cutoffCount };
+      return best;
+    }
+  }
+
+  // reset search state (but keep leaf values and ordering)
+  (function reset(n){
+    n.value = null;
+    n.role = null;
+    n.alpha = null;
+    n.beta = null;
+    n.state = "idle";
+    n.pruned = false;
+    n.cutoffAt = false;
+    n.children.forEach(reset);
+  })(root);
+
+  const finalValue = yield* dfs(root, depthLimit, -Infinity, Infinity, true);
+  yield { type: "finished", finalValue, visitedCount, prunedCount, cutoffCount };
+}
+
+/** =========================
+ *  UI wiring
+ *  ========================= */
+const $ = (id) => document.getElementById(id);
+
+const depthEl = $("depth");
+const branchingEl = $("branching");
+const vminEl = $("vmin");
+const vmaxEl = $("vmax");
+const useABEl = $("useAB");
+const goodOrderEl = $("goodOrder");
+const speedEl = $("speed");
+const speedLabel = $("speedLabel");
+const visitedEl = $("visited");
+const prunedEl = $("pruned");
+const cutoffsEl = $("cutoffs");
+const resultEl = $("result");
+
+const genBtn = $("gen");
+const runBtn = $("run");
+const stepBtn = $("step");
+const resetBtn = $("reset");
+
+let root = null;
+let stepper = null;
+let running = false;
+let timer = null;
+
+function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+function readParams() {
+  const depth = clamp(parseInt(depthEl.value,10), 1, 8);
+  const branching = clamp(parseInt(branchingEl.value,10), 2, 5);
+  let vmin = parseInt(vminEl.value,10);
+  let vmax = parseInt(vmaxEl.value,10);
+  if (vmin > vmax) [vmin, vmax] = [vmax, vmin];
+  return { depth, branching, vmin, vmax, useAB: !!useABEl.checked, goodOrder: !!goodOrderEl.checked };
+}
+
+function updateSpeedLabel() { speedLabel.textContent = `${speedEl.value} ms/step`; }
+speedEl.addEventListener("input", updateSpeedLabel);
+updateSpeedLabel();
+
+function stopAutoRun() {
+  running = false;
+  if (timer) { clearTimeout(timer); timer = null; }
+}
+
+function resetCounters() {
+  visitedEl.textContent = "0";
+  prunedEl.textContent = "0";
+  cutoffsEl.textContent = "0";
+  resultEl.textContent = "—";
+}
+
+function updateCounters(p) {
+  if (!p) return;
+  if (p.visitedCount !== undefined) visitedEl.textContent = String(p.visitedCount);
+  if (p.prunedCount !== undefined) prunedEl.textContent = String(p.prunedCount);
+  if (p.cutoffCount !== undefined) cutoffsEl.textContent = String(p.cutoffCount);
+  if (p.finalValue !== undefined) resultEl.textContent = String(p.finalValue);
+}
+
+function resetRunState() {
+  stopAutoRun();
+  stepper = null;
+  resetCounters();
+  const haveTree = !!root;
+  runBtn.disabled = !haveTree;
+  stepBtn.disabled = !haveTree;
+  resetBtn.disabled = !haveTree;
+  genBtn.disabled = false;
+}
+
+function buildAndRenderNewTree() {
+  const { depth, branching, vmin, vmax } = readParams();
+  root = generateRandomTree(depth, branching, vmin, vmax);
+
+  // ordering affects layout (left-to-right), so apply it BEFORE layout/render
+  applyOrderingFromToggles();
+
+  layoutTree(root, W, H);
+  render(root);
+  resetRunState();
+}
+
+function applyOrderingFromToggles() {
+  if (!root) return;
+  const { goodOrder } = readParams();
+  restoreOriginalOrder(root);
+  if (goodOrder) applyGoodOrdering(root);
+}
+
+function ensureStepper() {
+  if (!root) return;
+  if (!stepper) {
+    const { depth, useAB } = readParams();
+    stepper = searchSteps(root, depth, useAB);
+    genBtn.disabled = true; // freeze tree while stepping/running
+  }
+}
+
+// Macro-step: skip events that don't change the tree state in an obvious way.
+// Here we already removed "update-bounds", so each yield is meaningful.
+function doOneStep() {
+  ensureStepper();
+  if (!stepper) return;
+
+  const r = stepper.next();
+  if (r.done) return;
+
+  const payload = r.value;
+  updateCounters(payload);
+  render(root);
+
+  if (payload.type === "finished") {
+    genBtn.disabled = false;
+    runBtn.disabled = true;
+    stepBtn.disabled = true;
+  }
+}
+
+genBtn.addEventListener("click", buildAndRenderNewTree);
+
+resetBtn.addEventListener("click", () => {
+  if (!root) return;
+  applyOrderingFromToggles();
+  layoutTree(root, W, H);
+  render(root);
+  resetRunState();
+});
+
+useABEl.addEventListener("change", () => {
+  if (!root) return;
+  // keep same tree/order; just reset the run
+  resetBtn.click();
+});
+
+goodOrderEl.addEventListener("change", () => {
+  if (!root) return;
+  // reorder + relayout so students see left-to-right traversal difference too
+  applyOrderingFromToggles();
+  layoutTree(root, W, H);
+  render(root);
+  resetRunState();
+});
+
+stepBtn.addEventListener("click", doOneStep);
+
+runBtn.addEventListener("click", () => {
+  ensureStepper();
+  if (!stepper) return;
+
+  running = true;
+  runBtn.disabled = true;
+  stepBtn.disabled = true;
+  resetBtn.disabled = false;
+  genBtn.disabled = true;
+
+  const tick = () => {
+    if (!running) return;
+    const r = stepper.next();
+    if (r.done) return;
+
+    const payload = r.value;
+    updateCounters(payload);
+    render(root);
+
+    if (payload.type === "finished") {
+      running = false;
+      genBtn.disabled = false;
+      return;
+    }
+    timer = setTimeout(tick, parseInt(speedEl.value, 10));
+  };
+  tick();
+});
+
+// init
+buildAndRenderNewTree();
+</script>
+</body>
+</html>
