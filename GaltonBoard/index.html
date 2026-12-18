@@ -116,10 +116,10 @@
       </label>
       <p class="note" id="spacing-note"></p>
       <label class="setting" for="bead">Diametro biglia <output id="bead-value" for="bead"></output>
-        <input id="bead" type="range" min="1" max="4.5" step="0.1" value="3">
+        <input id="bead" type="range" min="1" max="4.5" step="0.1" value="4">
       </label>
       <label class="setting" for="peg"><span id="peg-label">Diametro piolo</span> <output id="peg-value" for="peg"></output>
-        <input id="peg" type="range" min="1" max="5" step="0.1" value="4.5">
+        <input id="peg" type="range" min="1" max="6.5" step="0.1" value="5.5">
       </label>
       <label class="setting" for="restitution">Restituzione <output id="restitution-value" for="restitution"></output>
         <input id="restitution" type="range" min="0" max="0.90" step="0.01" value="0.3">
@@ -947,11 +947,11 @@ function render() {
 for (const id of physicsControls) byId(id).addEventListener("input", reset);
 function applyGeometryPreset() {
   const guided = byId("geometry").value === "hex";
-  byId("rows").value = guided ? 14 : 10;
-  byId("bead").value = guided ? 1.8 : 3;
-  byId("peg").max = guided ? 10.5 : 5;
-  byId("peg").value = guided ? 9.8 : 4.5;
-  byId("restitution").value = guided ? 0.60 : 0.30;
+  byId("rows").value = guided ? 14 : 14;
+  byId("bead").value = guided ? 1.8 : 4.5;
+  byId("peg").max = guided ? 10.5 : 6.5;
+  byId("peg").value = guided ? 9.8 : 5.5;
+  byId("restitution").value = guided ? 0.60 : 0.40;
   reset();
 }
 
