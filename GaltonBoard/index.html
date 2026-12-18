@@ -1,0 +1,972 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tavola di Galton · Laboratorio di fisica</title>
+<style>
+  :root { color-scheme: light; --ink:#192825; --muted:#4e625c; --green:#175a48; --paper:#f5f4ee;
+    --line:#d6ded7; --orange:#a74420; --card:#fffcf6; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.5 system-ui,sans-serif; }
+  main { width:min(1220px, 100% - 36px); margin:0 auto; padding:38px 0; }
+  header { border-top:4px solid var(--green); padding:22px 0 25px; }
+  h1 { font:clamp(2.5rem,7vw,5rem)/1 Georgia,serif; margin:0 0 10px; letter-spacing:-.05em; }
+  p { margin:0; color:var(--muted); }
+  h2 { font-size:1.04rem; margin:0; }
+  .layout { display:grid; grid-template-columns: minmax(0, 1fr) 282px; gap:18px; align-items:start; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:17px; min-width:0; }
+  .card + .card { margin-top:14px; }
+  .toolbar,.legend { display:flex; flex-wrap:wrap; gap:8px 13px; align-items:center; }
+  .toolbar { margin:12px 0 16px; }
+  button,select { font:inherit; border:1px solid var(--line); border-radius:7px; color:var(--ink); background:white; padding:6px 11px; }
+  button { cursor:pointer; font-weight:650; }
+  button:hover:not(:disabled) { border-color:var(--green); }
+  button.primary { color:white; background:var(--green); border-color:var(--green); }
+  button:disabled,input:disabled,select:disabled { opacity:.5; cursor:default; }
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid var(--orange); outline-offset:3px; }
+  canvas { display:block; width:100%; }
+  #board { height:clamp(410px,72vw,660px); background:#e7e5df; border-radius:9px; }
+  #chart { height:235px; margin-top:9px; }
+  .stats { display:grid; grid-template-columns: repeat(auto-fit,minmax(102px,1fr)); gap:8px; margin:14px 0 0; }
+  .stats div { background:#edf2eb; border-radius:7px; padding:7px 9px; }
+  dt { color:var(--muted); font-size:.8rem; }
+  dd { margin:0; font-size:1.15rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .status { min-height:1.5em; margin-top:8px; font-size:.82rem; }
+  .legend { margin-top:6px; font-size:.82rem; color:var(--muted); }
+  .legend span::before { content:""; display:inline-block; width:14px; height:9px; margin-right:5px; background:var(--green); }
+  .legend .expected::before { height:2px; vertical-align:middle; background:var(--orange); }
+  .legend .normal::before { background:transparent; height:0; border-top:2px dashed #5e5085; vertical-align:middle; }
+  .setting { display:block; margin-top:12px; }
+  .setting output { float:right; color:var(--green); font-variant-numeric:tabular-nums; }
+  .setting select, input[type=range] { width:100%; margin:4px 0 0; }
+  input { accent-color:var(--green); }
+  fieldset { margin:12px 0 0; padding:0; border:0; min-width:0; }
+  legend { color:var(--muted); font-size:.82rem; }
+  .check { display:block; margin-top:8px; }
+  .note { margin-top:12px; font-size:.82rem; }
+  details { margin-top:12px; font-size:.88rem; }
+  summary { cursor:pointer; color:var(--green); }
+  table { width:100%; border-collapse:collapse; text-align:right; font-variant-numeric:tabular-nums; }
+  th,td { border-bottom:1px solid var(--line); padding:4px; }
+  a { color:var(--green); }
+  footer { margin-top:16px; font-size:.83rem; }
+  [hidden] { display:none !important; }
+  @media(max-width:750px) { .layout { grid-template-columns:1fr; } aside { grid-row:1; } main { padding-top:20px; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Tavola di Galton</h1>
+  <p>Un esperimento su urti, probabilità e distribuzione binomiale.</p>
+</header>
+<div class="layout">
+  <div>
+    <section class="card" aria-labelledby="board-title">
+      <h2 id="board-title">Tavola</h2>
+      <div class="toolbar">
+        <button id="one" type="button">Lancia 1</button>
+        <button id="ten" type="button">Lancia 10</button>
+        <button id="animated-hundred" class="primary" type="button">Lancia 100</button>
+        <button id="hundred" type="button">+100 rapide</button>
+        <button id="thousand" type="button">+1.000 rapide</button>
+        <button id="reset" type="button">Azzera</button>
+      </div>
+      <canvas id="board" role="img" aria-label="Tavola con imbuto, pioli, biglie in movimento e conteggi sopra gli scomparti"></canvas>
+      <dl class="stats">
+        <div><dt>Lanciate</dt><dd id="total">0</dd></div>
+        <div><dt>Raccolte</dt><dd id="landed">0</dd></div>
+        <div><dt>Uscite laterali</dt><dd id="lost">0</dd></div>
+        <div><dt>Code / lanciate</dt><dd id="tails">—</dd></div>
+      </dl>
+      <p class="status" id="status" role="status"></p>
+    </section>
+    <section class="card" aria-labelledby="chart-title">
+      <h2 id="chart-title">Distribuzione delle biglie raccolte</h2>
+      <div class="legend">
+        <span>Osservate</span><span class="expected">Binomiale attesa</span><span id="normal-key" class="normal" hidden>Gaussiana</span>
+      </div>
+      <canvas id="chart" role="img" aria-label="Istogramma dei conteggi. I valori sono disponibili nella tabella."></canvas>
+      <p class="note" id="tail-note"></p>
+      <details open>
+        <summary>Conteggi assoluti per contenitore</summary>
+        <table><thead><tr><th scope="col">Contenitore</th><th scope="col">Biglie osservate</th><th scope="col">Biglie attese</th></tr></thead><tbody id="data"></tbody></table>
+      </details>
+    </section>
+  </div>
+  <aside class="card" aria-labelledby="settings-title">
+    <h2 id="settings-title">Impostazioni</h2>
+    <label class="setting">Modello
+      <select id="mode">
+        <option value="physical">Urti con i pioli</option>
+        <option value="ideal">Bernoulli indipendenti</option>
+      </select>
+    </label>
+    <label class="setting" for="rows">File di pioli <output id="rows-value" for="rows"></output>
+      <input id="rows" type="range" min="4" max="24" step="1" value="10">
+    </label>
+    <fieldset id="physical-options">
+      <legend>Urti</legend>
+      <label class="setting">Geometria
+        <select id="geometry">
+          <option value="round">Pioli tondi</option>
+          <option value="hex" selected>Esagoni e guide a gradini</option>
+        </select>
+      </label>
+      <p class="note" id="spacing-note"></p>
+      <label class="setting" for="bead">Diametro biglia <output id="bead-value" for="bead"></output>
+        <input id="bead" type="range" min="1" max="4.5" step="0.1" value="3">
+      </label>
+      <label class="setting" for="peg"><span id="peg-label">Diametro piolo</span> <output id="peg-value" for="peg"></output>
+        <input id="peg" type="range" min="1" max="5" step="0.1" value="4.5">
+      </label>
+      <label class="setting" for="restitution">Restituzione <output id="restitution-value" for="restitution"></output>
+        <input id="restitution" type="range" min="0" max="0.90" step="0.01" value="0.3">
+      </label>
+      <label class="check"><input id="hopper" type="checkbox" checked> Partenza dall’imbuto</label>
+      <label class="check"><input id="collisions" type="checkbox"> Urti reciproci tra i pioli</label>
+      <label class="check"><input id="walls" type="checkbox" checked> Pareti laterali</label>
+    </fieldset>
+    <label class="setting" id="probability-option" for="probability" hidden>
+      Probabilità di andare a destra <output id="probability-value" for="probability"></output>
+      <input id="probability" type="range" min="0.01" max="0.99" step="0.01" value="0.50">
+    </label>
+    <label class="check"><input id="normal" type="checkbox"> Approssimazione gaussiana</label>
+    <p class="note">Cambiare modello, geometria o probabilità azzera il campione.</p>
+    <p class="note" id="model-note"></p>
+  </aside>
+</div>
+<footer><p>Ispirata alla <a href="https://javalab.org/en/galton_board_en/">tavola di Galton di Javalab</a>.</p></footer>
+</main>
+<script>
+"use strict";
+
+const byId = id => document.getElementById(id);
+const physicsControls = ["mode", "rows", "bead", "peg", "restitution", "walls", "hopper", "collisions", "probability"];
+const board = byId("board");
+const chart = byId("chart");
+const integer = new Intl.NumberFormat("it-IT");
+const decimal = new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 });
+const expectedCount = new Intl.NumberFormat("it-IT", { maximumSignificantDigits: 6 });
+const smallExpectedCount = new Intl.NumberFormat("it-IT", { notation: "scientific", maximumSignificantDigits: 6 });
+const percent = new Intl.NumberFormat("it-IT", { style: "percent", maximumFractionDigits: 1 });
+// Physics uses millimetres and seconds. Replay runs at one eighth speed.
+const stepX = 13 / 2;
+let stepY = 9;
+const floorGap = 17;
+const entryHeight = 8.5;
+const hopperTop = -72;
+const hopperExitY = -entryHeight - 0.9;
+const hopperExitHalfWidth = 3.5;
+const hopperFeedInterval = 0.012;
+const hopperFeedBatch = 12;
+const replaySpeed = 1 / 8;
+const hopperHoldDuration = 0.65 * replaySpeed;
+const dt = replaySpeed / 240;
+const launchInterval = 0.25 * replaySpeed;
+const launchJitter = 0.08 * replaySpeed;
+const gravity = 9810;
+let config, pegs, width, floor, counts, total, lost, moving, fastMoving, fastCursor;
+let queued, animatedQueue, launchCooldown, accelerated, frame, lastTime, remainder;
+let preloadPending, hopperHold, hexagon, guides;
+
+function binomial(n, p) {
+  const values = [(1 - p) ** n];
+  for (let k = 1; k <= n; k++) {
+    values.push(values[k - 1] * (n - k + 1) / k * p / (1 - p));
+  }
+  return values;
+}
+
+function readConfig() {
+  const mode = byId("mode").value;
+  return {
+    mode,
+    guided: mode === "physical" && byId("geometry").value === "hex",
+    rows: Number(byId("rows").value),
+    bead: Number(byId("bead").value),
+    peg: Number(byId("peg").value),
+    restitution: Number(byId("restitution").value),
+    walls: byId("walls").checked,
+    hopper: mode === "physical" && byId("hopper").checked,
+    collisions: mode === "physical" && byId("collisions").checked,
+    p: mode === "ideal" ? Number(byId("probability").value) : 0.5
+  };
+}
+
+function reset() {
+  cancelAnimationFrame(frame);
+  frame = 0;
+  lastTime = 0;
+  remainder = 0;
+  accelerated = false;
+  preloadPending = true;
+  hopperHold = 0;
+  config = readConfig();
+  stepY = config.guided ? 11.5 : 9;
+  width = (config.rows + 1) * stepX;
+  floor = (config.rows - 1) * stepY + (config.guided ? 8.5 : floorGap);
+  counts = Array(config.rows + 1).fill(0);
+  total = lost = queued = animatedQueue = launchCooldown = fastCursor = 0;
+  moving = [];
+  fastMoving = [];
+  pegs = Array.from({ length: config.rows }, (_, row) => {
+    const rowPegs = [];
+    for (let x = -width + ((config.rows + 1 + row) % 2) * stepX; x <= width; x += 2 * stepX) {
+      const halfSpan = (row + (config.mode === "ideal" || config.guided ? 0 : 4)) * stepX;
+      if (Math.abs(x) <= halfSpan) rowPegs.push({ x, y: row * stepY });
+    }
+    return rowPegs;
+  });
+  const ideal = config.mode === "ideal";
+  hexagon = config.guided ? hexagonVertices(config.peg) : [];
+  guides = config.guided ? guideSegments() : [];
+  byId("peg-label").textContent = config.guided ? "Larghezza esagono" : "Diametro piolo";
+  byId("spacing-note").textContent = "Passo orizzontale 13 mm · Distanza tra le file " + decimal.format(stepY) + " mm";
+  byId("physical-options").hidden = ideal;
+  byId("probability-option").hidden = !ideal;
+  for (const id of ["rows", "bead", "peg", "restitution", "probability"]) {
+    const control = byId(id);
+    const unit = id === "bead" || id === "peg" ? " mm" : "";
+    byId(id + "-value").value = decimal.format(Number(control.value)) + unit;
+  }
+  byId("model-note").textContent = ideal
+    ? "Ogni biglia compie una scelta indipendente per fila. Il contenitore indica il numero di passi a destra."
+    : config.collisions
+      ? "La restituzione vale anche per gli urti tra biglie. I lanci rapidi accelerano la stessa sequenza di cadute."
+      : "Ogni biglia segue il proprio percorso e urta i pioli e le eventuali pareti.";
+  if (config.hopper) {
+    byId("model-note").textContent += " Le biglie vengono caricate ferme prima di aprire la bocca dell’imbuto.";
+  }
+  render();
+}
+
+function hopperMouth() {
+  return Math.min(0.88 * width, 55);
+}
+
+function releaseY() {
+  return config.hopper ? hopperTop + 6 : -entryHeight;
+}
+
+function releaseX() {
+  if (!config.hopper) return Math.random() - 0.5;
+  const fraction = (releaseY() - hopperTop) / (hopperExitY - hopperTop);
+  const localHalfWidth = hopperMouth() + fraction * (hopperExitHalfWidth - hopperMouth());
+  return (2 * Math.random() - 1) * (localHalfWidth - config.bead);
+}
+
+function addBead(x, y = releaseY()) {
+  total++;
+  return config.mode === "ideal"
+    ? { x: 0, y: -entryHeight, age: 0, row: 0, rights: 0, startX: 0, endX: 0 }
+    : { x: x ?? releaseX(), y, vx: config.hopper ? 0 : 25 * (Math.random() - 0.5), vy: 0, age: 0 };
+}
+
+function recordLanding(x) {
+  const bin = Math.min(config.rows, Math.max(0, Math.floor((x + width) / (2 * stepX))));
+  counts[bin]++;
+}
+
+function advanceIdeal(bead) {
+  const period = 0.12 * replaySpeed;
+  if (bead.age < period) {
+    bead.y = -entryHeight * (1 - bead.age / period);
+    return true;
+  }
+  const elapsed = bead.age - period;
+  const row = Math.min(config.rows, Math.floor(elapsed / period));
+  if (row === config.rows) {
+    counts[bead.rights]++;
+    return false;
+  }
+  if (bead.row === row) {
+    bead.startX = bead.endX;
+    const right = Math.random() < config.p;
+    bead.rights += Number(right);
+    bead.endX += right ? stepX : -stepX;
+    bead.row++;
+  }
+  const fraction = (elapsed - row * period) / period;
+  bead.x = bead.startX + fraction * (bead.endX - bead.startX);
+  const targetY = row === config.rows - 1 ? floor : (row + 1) * stepY;
+  const startY = row * stepY;
+  bead.y = startY + fraction * (targetY - startY);
+  return true;
+}
+
+function collideHopper(bead, radius) {
+  if (bead.y < hopperTop - radius || bead.y > hopperExitY + radius) return;
+  const rise = hopperExitY - hopperTop;
+  for (const side of [-1, 1]) {
+    const startX = side * hopperMouth();
+    const run = side * hopperExitHalfWidth - startX;
+    const projection = ((bead.x - startX) * run + (bead.y - hopperTop) * rise) / (run * run + rise * rise);
+    const along = Math.max(0, Math.min(1, projection));
+    const dx = bead.x - (startX + along * run);
+    const dy = bead.y - (hopperTop + along * rise);
+    const distance = Math.hypot(dx, dy);
+    if (distance >= radius) continue;
+    const length = Math.hypot(run, rise);
+    // The inward normal handles contact along the wall; its finite lip is rounded by the bead radius.
+    const nx = projection > 0 && projection < 1 || !distance ? -side * rise / length : dx / distance;
+    const ny = projection > 0 && projection < 1 || !distance ? side * run / length : dy / distance;
+    const overlap = radius - (dx * nx + dy * ny);
+    bead.x += overlap * nx;
+    bead.y += overlap * ny;
+    const normalVelocity = bead.vx * nx + bead.vy * ny;
+    if (normalVelocity < 0) {
+      bead.vx -= (1 + config.restitution) * normalVelocity * nx;
+      bead.vy -= (1 + config.restitution) * normalVelocity * ny;
+    }
+  }
+}
+
+function hexagonVertices(across) {
+  const x = across / 2;
+  const y = across / Math.sqrt(3);
+  return [[0, -y], [x, -y / 2], [x, y / 2], [0, y], [-x, y / 2], [-x, -y / 2]];
+}
+
+function guideSegments() {
+  const firstWidth = Math.min(stepX + 1.6, config.peg / 2 + 3.4);
+  const points = [[hopperExitHalfWidth, hopperExitY], [firstWidth, -stepY * 0.41]];
+  for (let row = 0; row < config.rows; row++) {
+    const x = Math.min(width, firstWidth + row * stepX);
+    if (row > 0) points.push([x, (row - 0.41) * stepY]);
+    points.push([x, (row + 0.32) * stepY]);
+  }
+  points.push([width, floor - 4], [width, floor]);
+  return points.slice(1).map((end, i) => ({ start: points[i], end }));
+}
+
+function reflect(bead, nx, ny, overlap) {
+  bead.x += overlap * nx;
+  bead.y += overlap * ny;
+  const vn = bead.vx * nx + bead.vy * ny;
+  if (vn < 0) {
+    bead.vx -= (1 + config.restitution) * vn * nx;
+    bead.vy -= (1 + config.restitution) * vn * ny;
+  }
+}
+
+function collideHexagon(bead, peg, radius) {
+  const x = bead.x - peg.x;
+  const y = bead.y - peg.y;
+  let maxSigned = -Infinity;
+  let nearest = Infinity;
+  let closestX, closestY, faceX, faceY;
+  for (let i = 0; i < hexagon.length; i++) {
+    const [ax, ay] = hexagon[i];
+    const [bx, by] = hexagon[(i + 1) % hexagon.length];
+    const vx = bx - ax;
+    const vy = by - ay;
+    const len = Math.hypot(vx, vy);
+    const nx = vy / len;
+    const ny = -vx / len;
+    const signed = (x - ax) * nx + (y - ay) * ny;
+    if (signed >= radius) return;
+    if (signed > maxSigned) {
+      maxSigned = signed;
+      faceX = nx;
+      faceY = ny;
+    }
+    const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (len * len)));
+    const dx = x - ax - t * vx;
+    const dy = y - ay - t * vy;
+    const squared = dx * dx + dy * dy;
+    if (squared < nearest) {
+      nearest = squared;
+      closestX = dx;
+      closestY = dy;
+    }
+  }
+  if (maxSigned <= 0) {
+    reflect(bead, faceX, faceY, radius - maxSigned);
+  } else if (nearest < radius * radius) {
+    const distance = Math.sqrt(nearest);
+    reflect(bead, closestX / distance, closestY / distance, radius - distance);
+  }
+}
+
+function collideGuides(bead, radius) {
+  for (const { start: [ax, ay], end: [bx, by] } of guides) {
+    if (bead.y < ay - radius || bead.y > by + radius) continue;
+    const side = bead.x < 0 ? -1 : 1;
+    const vx = bx - ax;
+    const vy = by - ay;
+    const len = Math.hypot(vx, vy);
+    const t = Math.max(0, Math.min(1, ((side * bead.x - ax) * vx + (bead.y - ay) * vy) / (len * len)));
+    const dx = side * bead.x - ax - t * vx;
+    const dy = bead.y - ay - t * vy;
+    const distance = Math.hypot(dx, dy);
+    if (distance >= radius) continue;
+    const nx = -side * vy / len;
+    const ny = vx / len;
+    reflect(bead, nx, ny, radius - (side * dx * nx + dy * ny));
+  }
+}
+
+function advancePhysical(bead) {
+  const beadRadius = config.bead / 2;
+  const collisionDistance = beadRadius + (config.guided ? config.peg / Math.sqrt(3) : config.peg / 2);
+  bead.vy += gravity * dt;
+  bead.x += bead.vx * dt;
+  bead.y += bead.vy * dt;
+  if (config.hopper) collideHopper(bead, beadRadius);
+  // At most one peg per row can overlap, but two adjacent rows can be in reach.
+  const firstRow = Math.max(0, Math.ceil((bead.y - collisionDistance) / stepY));
+  const lastRow = Math.min(config.rows - 1, Math.floor((bead.y + collisionDistance) / stepY));
+  for (let row = firstRow; row <= lastRow; row++) {
+    const firstX = pegs[row][0].x;
+    const col = Math.round((bead.x - firstX) / (2 * stepX));
+    const peg = pegs[row][col];
+    if (peg && config.guided) {
+      collideHexagon(bead, peg, beadRadius);
+    } else if (peg) {
+      const dx = bead.x - peg.x;
+      const dy = bead.y - peg.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance < collisionDistance) {
+        const nx = distance > 0 ? dx / distance : 0;
+        const ny = distance > 0 ? dy / distance : -1;
+        bead.x = peg.x + nx * collisionDistance;
+        bead.y = peg.y + ny * collisionDistance;
+        const normalVelocity = bead.vx * nx + bead.vy * ny;
+        if (normalVelocity < 0) {
+          const impulse = (1 + config.restitution) * normalVelocity;
+          bead.vx -= impulse * nx;
+          bead.vy -= impulse * ny;
+        }
+      }
+    }
+  }
+  if (config.walls) {
+    if (config.guided) collideGuides(bead, beadRadius);
+    const limit = width - beadRadius;
+    if (Math.abs(bead.x) > limit) {
+      const side = Math.sign(bead.x);
+      bead.x = side * limit;
+      if (side * bead.vx > 0) bead.vx *= -config.restitution;
+    }
+  }
+}
+
+function onBoard(bead) {
+  if (!config.walls && Math.abs(bead.x) >= width) {
+    lost++;
+    return false;
+  }
+  if (bead.y >= floor - config.bead / 2) {
+    recordLanding(bead.x);
+    return false;
+  }
+  return true;
+}
+
+function advance(bead) {
+  bead.age += dt;
+  if (config.mode === "ideal") return advanceIdeal(bead);
+  advancePhysical(bead);
+  return onBoard(bead);
+}
+
+// Equal masses: resolve the normal impulse and separate overlapping disks.
+function collideBeads(beads) {
+  const diameter = config.bead;
+  const wall = width - diameter / 2;
+  for (let i = 0; i < beads.length; i++) {
+    const a = beads[i];
+    for (let j = i + 1; j < beads.length; j++) {
+      const b = beads[j];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (Math.abs(dx) >= diameter || Math.abs(dy) >= diameter) continue;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= diameter) continue;
+      const nx = distance > 0 ? dx / distance : 0;
+      const ny = distance > 0 ? dy / distance : 1;
+      const overlap = (diameter - distance) / 2;
+      a.x -= overlap * nx;
+      a.y -= overlap * ny;
+      b.x += overlap * nx;
+      b.y += overlap * ny;
+      if (config.walls) {
+        a.x = Math.max(-wall, Math.min(wall, a.x));
+        b.x = Math.max(-wall, Math.min(wall, b.x));
+      }
+      const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+      if (closing <= 0) continue;
+      const impulse = (1 + config.restitution) * closing / 2;
+      a.vx -= impulse * nx;
+      a.vy -= impulse * ny;
+      b.vx += impulse * nx;
+      b.vy += impulse * ny;
+    }
+  }
+}
+
+function preloadHopper() {
+  const diameter = config.bead;
+  const pitch = diameter + 0.5;
+  for (let y = hopperExitY - diameter * 0.6; animatedQueue && y >= releaseY(); y -= pitch) {
+    const fraction = (y - hopperTop) / (hopperExitY - hopperTop);
+    const halfWidth = hopperMouth() + fraction * (hopperExitHalfWidth - hopperMouth());
+    // Leave room for the radius measured normal to the sloping wall.
+    const inset = diameter / 2 * Math.hypot(1, (hopperMouth() - hopperExitHalfWidth) / (hopperExitY - hopperTop));
+    const limit = halfWidth - inset;
+    const columns = Math.min(animatedQueue, 1 + Math.floor(2 * limit / pitch));
+    for (let k = 0; k < columns; k++) {
+      const room = limit - (columns - 1) * pitch / 2;
+      const jitter = (Math.random() - 0.5) * Math.min(0.35, 2 * room);
+      moving.push(addBead((k - (columns - 1) / 2) * pitch + jitter, y));
+    }
+    animatedQueue -= columns;
+  }
+}
+
+function feedHopper() {
+  const y = releaseY();
+  const spacing = config.bead + 0.5;
+  const attempts = 3 * Math.min(animatedQueue, hopperFeedBatch);
+  let added = 0;
+  for (let i = 0; i < attempts && animatedQueue && added < hopperFeedBatch; i++) {
+    const x = releaseX();
+    if (moving.some(bead => Math.hypot(bead.x - x, bead.y - y) < spacing)) continue;
+    moving.push(addBead(x));
+    animatedQueue--;
+    added++;
+  }
+}
+
+function advanceStream() {
+  if (config.hopper && preloadPending && animatedQueue) {
+    preloadPending = false;
+    preloadHopper();
+    hopperHold = hopperHoldDuration;
+  }
+  if (hopperHold > 0) {
+    hopperHold = Math.max(0, hopperHold - dt);
+    return;
+  }
+  launchCooldown = Math.max(0, launchCooldown - dt);
+  if (animatedQueue && launchCooldown < 1e-9) {
+    if (config.hopper) {
+      feedHopper();
+      launchCooldown = hopperFeedInterval;
+    } else {
+      const x = config.mode === "physical" ? releaseX() : 0;
+      const y = releaseY();
+      const entranceRadius = config.bead + 0.5;
+      if (!config.collisions || !moving.some(bead => Math.hypot(bead.x - x, bead.y - y) < entranceRadius)) {
+        moving.push(addBead(x));
+        animatedQueue--;
+        launchCooldown = launchInterval + (2 * Math.random() - 1) * launchJitter;
+      }
+    }
+  }
+  if (config.collisions || config.hopper) {
+    moving.forEach(advancePhysical);
+    const nearHopper = bead => bead.y <= hopperExitY + config.bead;
+    collideBeads(config.collisions ? moving : moving.filter(nearHopper));
+    moving = moving.filter(onBoard);
+  } else {
+    moving = moving.filter(advance);
+  }
+}
+
+function enqueueStream(number) {
+  if (!moving.length && !animatedQueue) preloadPending = true;
+  animatedQueue += number;
+}
+
+function launchAnimated(number) {
+  accelerated = false;
+  enqueueStream(number);
+  if (!frame) frame = requestAnimationFrame(tick);
+  render();
+}
+
+function launchFast(number) {
+  if (config.collisions || config.hopper) {
+    accelerated = true;
+    enqueueStream(number);
+  } else {
+    queued += number;
+  }
+  if (!frame) frame = requestAnimationFrame(tick);
+  render();
+}
+
+function tick(time) {
+  const stopAt = performance.now() + 8;
+  if (accelerated) {
+    remainder = 0;
+    for (let step = 0; step < 2400 && (moving.length || animatedQueue) && performance.now() < stopAt; step++) {
+      advanceStream();
+    }
+  } else {
+    if (lastTime) remainder += Math.min(0.05, (time - lastTime) / 1000) * replaySpeed;
+    while (remainder >= dt && (moving.length || animatedQueue || launchCooldown > 0)) {
+      advanceStream();
+      remainder -= dt;
+    }
+  }
+  lastTime = time;
+  if (!moving.length && !animatedQueue) remainder = 0;
+  while (queued && performance.now() < stopAt) {
+    fastMoving.push(addBead());
+    queued--;
+  }
+  // Give each rapid launch a turn even when another bead stays on a peg.
+  const turns = fastMoving.length;
+  for (let turn = 0; turn < turns && fastMoving.length && performance.now() < stopAt; turn++) {
+    const bead = fastMoving[fastCursor];
+    let stillMoving = true;
+    for (let step = 0; step < 120 && stillMoving; step++) {
+      stillMoving = advance(bead);
+    }
+    if (stillMoving) {
+      fastCursor++;
+    } else {
+      fastMoving[fastCursor] = fastMoving[fastMoving.length - 1];
+      fastMoving.pop();
+    }
+    if (fastCursor >= fastMoving.length) fastCursor = 0;
+  }
+  render();
+  if (moving.length || fastMoving.length || queued || animatedQueue) {
+    frame = requestAnimationFrame(tick);
+  } else {
+    frame = 0;
+    lastTime = 0;
+    launchCooldown = 0;
+    accelerated = false;
+  }
+}
+
+function canvasContext(canvas) {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  const pixelWidth = Math.round(w * ratio);
+  const pixelHeight = Math.round(h * ratio);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+
+function dot(ctx, x, y, radius, color) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+function collectionPitch(maxPitch, innerWidth, height, count) {
+  function fits(pitch) {
+    return Math.floor(innerWidth / pitch) * Math.floor(height / pitch) >= count;
+  }
+
+  if (fits(maxPitch)) return maxPitch;
+  let lower = 0;
+  let upper = maxPitch;
+  for (let i = 0; i < 24; i++) {
+    const candidate = (lower + upper) / 2;
+    if (fits(candidate)) lower = candidate;
+    else upper = candidate;
+  }
+  return lower;
+}
+
+function drawBoard(expected) {
+  const { ctx, w, h } = canvasContext(board);
+  const rim = 6;
+  const labelDepth = 8;
+  const slotDepth = 75;
+  const ideal = config.mode === "ideal";
+  const diameter = ideal ? 3 : config.bead;
+  const scale = Math.min((w - 24) / (2 * (width + rim)),
+    (h - 24) / (floor + slotDepth + 2 * rim - hopperTop));
+  const innerWidth = 2 * stepX - 1.24;
+  const pitchMm = collectionPitch(diameter * 1.06, innerWidth, slotDepth - labelDepth,
+    Math.ceil(Math.max(...counts, ...expected)));
+  const across = Math.floor(innerWidth / pitchMm);
+  const top = (h - (floor + slotDepth - hopperTop) * scale) / 2 - hopperTop * scale;
+  const left = w / 2 - width * scale;
+  const right = w / 2 + width * scale;
+  const neck = top - entryHeight * scale;
+  const mouth = top + hopperTop * scale;
+  const slotTop = top + floor * scale;
+  const bottom = slotTop + slotDepth * scale;
+  const spacing = 2 * stepX * scale;
+  const center = k => left + spacing * (k + 0.5);
+  const ballRadius = diameter / 2 * scale;
+  const pegRadius = (ideal ? 1.5 : config.peg / 2) * scale;
+  const pitch = pitchMm * scale;
+  const pileRadius = pitch / 2.12;
+  const heightPerBead = pitch / across;
+
+  const framePad = rim * scale;
+  const metal = ctx.createLinearGradient(left - framePad, 0, right + framePad, 0);
+  metal.addColorStop(0, "#17191e");
+  metal.addColorStop(0.52, "#434750");
+  metal.addColorStop(1, "#17191e");
+  ctx.fillStyle = metal;
+  ctx.beginPath();
+  ctx.roundRect(left - framePad, mouth - framePad, right - left + 2 * framePad,
+    bottom - mouth + 2 * framePad, 3 * scale);
+  ctx.fill();
+  ctx.fillStyle = "#272a30";
+  ctx.fillRect(left, mouth, right - left, bottom - mouth);
+  ctx.strokeStyle = "#9298a0";
+  ctx.lineWidth = Math.max(1, 1.5 * scale);
+  if (!ideal && config.walls) {
+    if (config.guided) {
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        ctx.moveTo(w / 2 + side * guides[0].start[0] * scale, top + guides[0].start[1] * scale);
+        for (const { end: [x, y] } of guides) ctx.lineTo(w / 2 + side * x * scale, top + y * scale);
+      }
+      ctx.stroke();
+    } else {
+      ctx.strokeRect(left, neck, right - left, slotTop - neck);
+    }
+  }
+
+  const halfMouth = hopperMouth() * scale;
+  const lip = top + hopperExitY * scale;
+  for (const side of [-1, 1]) {
+    const mid = w / 2;
+    ctx.fillStyle = "#494e57";
+    ctx.beginPath();
+    ctx.moveTo(mid + side * halfMouth, mouth);
+    ctx.lineTo(side < 0 ? left : right, mouth);
+    ctx.lineTo(side < 0 ? left : right, lip);
+    ctx.lineTo(mid + side * hopperExitHalfWidth * scale, lip);
+    ctx.lineTo(mid + side * halfMouth, mouth);
+    ctx.fill();
+    ctx.strokeStyle = "#a9aeb6";
+    ctx.beginPath();
+    ctx.moveTo(mid + side * halfMouth, mouth);
+    ctx.lineTo(mid + side * hopperExitHalfWidth * scale, lip);
+    ctx.stroke();
+  }
+
+  for (const row of pegs) {
+    for (const peg of row) {
+      const px = w / 2 + peg.x * scale;
+      const py = top + peg.y * scale;
+      if (config.guided) {
+        ctx.beginPath();
+        hexagon.forEach(([x, y], i) => {
+          if (i) ctx.lineTo(px + x * scale, py + y * scale);
+          else ctx.moveTo(px + x * scale, py + y * scale);
+        });
+        ctx.closePath();
+        ctx.fillStyle = "#b9bec5";
+        ctx.fill();
+        ctx.strokeStyle = "#666e7a";
+        ctx.lineWidth = Math.max(0.65, 0.28 * scale);
+        ctx.stroke();
+      } else {
+        dot(ctx, px + pegRadius * 0.16, py + pegRadius * 0.25, pegRadius, "#131519");
+        dot(ctx, px, py, pegRadius, "#9198a3");
+        dot(ctx, px - pegRadius * 0.24, py - pegRadius * 0.24, pegRadius * 0.42, "#c8cdd3");
+      }
+    }
+  }
+
+  ctx.font = "600 " + Math.min(14, Math.max(8, spacing * 0.44)) + "px system-ui";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  for (const [k, count] of counts.entries()) {
+    const x = left + k * spacing;
+    ctx.fillStyle = k % 2 ? "#181b21" : "#1d2027";
+    ctx.fillRect(x + 1, slotTop, spacing - 2, bottom - slotTop);
+    ctx.fillStyle = "#08090c";
+    ctx.fillRect(x, slotTop, Math.max(1, 0.62 * scale), bottom - slotTop);
+    ctx.fillStyle = "#5b6069";
+    ctx.fillRect(x + 0.62 * scale, slotTop, Math.max(0.5, 0.31 * scale), bottom - slotTop);
+    ctx.fillStyle = "#f4f4f5";
+    ctx.fillText(integer.format(count), center(k), slotTop + labelDepth * scale / 2, spacing - 2);
+
+    for (let first = 0; first < count; first += across) {
+      const row = first / across;
+      const beadsAcross = Math.min(across, count - first);
+      for (let col = 0; col < beadsAcross; col++) {
+        const px = center(k) + (col - (beadsAcross - 1) / 2) * pitch;
+        const py = bottom - (row + 0.52) * pitch;
+        dot(ctx, px, py, pileRadius, "#bfc5cd");
+        if (pileRadius >= 1) dot(ctx, px - pileRadius * 0.31, py - pileRadius * 0.31, pileRadius * 0.40, "#fff");
+      }
+    }
+  }
+
+  // Show the selected diameter at the entrance before any beads are launched.
+  const visibleBeads = total ? moving : [{ x: 0, y: releaseY() }];
+  for (const bead of visibleBeads) {
+    const px = w / 2 + bead.x * scale;
+    const py = top + bead.y * scale;
+    dot(ctx, px + ballRadius * 0.20, py + ballRadius * 0.26, ballRadius, "#17191e");
+    dot(ctx, px, py, ballRadius, "#c9ced6");
+    dot(ctx, px - ballRadius * 0.31, py - ballRadius * 0.31, ballRadius * 0.40, "#fff");
+  }
+
+  if (expected.some(value => value > 0)) {
+    const ys = expected.map(value => bottom - value * heightPerBead);
+    const tangents = ys.map((y, k) => {
+      if (k === 0 || k === ys.length - 1) return 0;
+      const before = y - ys[k - 1];
+      const after = ys[k + 1] - y;
+      return before * after > 0 ? 2 * before * after / (before + after) : 0;
+    });
+    ctx.strokeStyle = "#f5c960";
+    ctx.lineWidth = Math.max(2, 1.24 * scale);
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(left, ys[0]);
+    ctx.lineTo(center(0), ys[0]);
+    for (let k = 1; k < ys.length; k++) {
+      ctx.bezierCurveTo(
+        center(k - 1) + spacing / 3, ys[k - 1] + tangents[k - 1] / 3,
+        center(k) - spacing / 3, ys[k] - tangents[k] / 3,
+        center(k), ys[k]
+      );
+    }
+    ctx.lineTo(right, ys[ys.length - 1]);
+    ctx.stroke();
+  }
+
+  for (const x of [left - framePad / 2, right + framePad / 2]) {
+    for (const y of [mouth - framePad / 2, bottom + framePad / 2]) {
+      dot(ctx, x, y, 1.33 * scale, "#bfc5ce");
+      ctx.fillStyle = "#454a55";
+      ctx.fillRect(x - 0.71 * scale, y - 0.19 * scale, 1.43 * scale, 0.37 * scale);
+    }
+  }
+}
+
+function normalCDF(x) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const tail = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI) *
+    t * (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return x < 0 ? tail : 1 - tail;
+}
+
+function drawChart(expected, completed) {
+  const { ctx, w, h } = canvasContext(chart);
+  const left = 43;
+  const bottom = h - 36;
+  const height = bottom - 14;
+  const spacing = (w - left - 12) / counts.length;
+  const showNormal = byId("normal").checked;
+  const mean = config.rows * config.p;
+  const sd = Math.sqrt(mean * (1 - config.p));
+  const gaussian = counts.map((_, k) => completed *
+    (normalCDF((k + 0.5 - mean) / sd) - normalCDF((k - 0.5 - mean) / sd)));
+  const max = Math.max(1, ...counts, ...expected, ...(showNormal ? gaussian : []));
+  const scaleBase = 10 ** Math.floor(Math.log10(max));
+  const perLine = Math.max(1, Math.ceil(max / (4 * scaleBase) * 5) * scaleBase / 5);
+  const upper = perLine * 4;
+  const y = value => bottom - height * value / upper;
+  const center = k => left + spacing * (k + 0.5);
+  ctx.font = "11px system-ui";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const value = i * perLine;
+    ctx.strokeStyle = "#d6ded7";
+    ctx.beginPath();
+    ctx.moveTo(left, y(value));
+    ctx.lineTo(w - 12, y(value));
+    ctx.stroke();
+    ctx.fillStyle = "#4e625c";
+    ctx.fillText(decimal.format(value), left - 6, y(value));
+  }
+  ctx.textAlign = "center";
+  const labelStep = Math.max(1, Math.ceil(17 / spacing));
+  for (const [k, count] of counts.entries()) {
+    ctx.fillStyle = "#175a48";
+    ctx.fillRect(center(k) - spacing * 0.32, y(count), spacing * 0.64, bottom - y(count));
+    if (k % labelStep === 0 || k === counts.length - 1 && (k - 1) % labelStep !== 0) {
+      ctx.fillStyle = "#4e625c";
+      ctx.fillText(k, center(k), bottom + 12);
+    }
+  }
+  ctx.fillStyle = "#4e625c";
+  ctx.fillText("Contenitore", left + (w - left - 12) / 2, h - 7);
+  for (const [values, color, dash] of [[expected, "#a74420", []], [gaussian, "#5e5085", [5, 4]]]) {
+    if (!completed || (values === gaussian && !showNormal)) continue;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(dash);
+    ctx.beginPath();
+    values.forEach((value, k) => k ? ctx.lineTo(center(k), y(value)) : ctx.moveTo(center(k), y(value)));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+function render() {
+  const landed = counts.reduce((sum, count) => sum + count, 0);
+  const completed = landed + lost;
+  const probabilities = binomial(config.rows, config.p);
+  const expected = probabilities.map(probability => completed * probability);
+  const tailWidth = Math.min(3, Math.floor(counts.length / 2));
+  const sumTails = values => values.reduce((sum, value, k) =>
+    sum + (k < tailWidth || k >= values.length - tailWidth ? value : 0), 0);
+  byId("normal-key").hidden = !byId("normal").checked;
+  for (const [id, number] of Object.entries({ total, landed, lost })) {
+    byId(id).textContent = integer.format(number);
+  }
+  byId("tails").textContent = completed ? percent.format(sumTails(counts) / completed) : "—";
+  byId("tail-note").textContent = "Code nei " + tailWidth + " contenitori per lato · Atteso " +
+    percent.format(sumTails(probabilities)) + ". L’atteso è scalato a tutte le biglie con esito, incluse le uscite laterali.";
+  const inProgress = moving.length + fastMoving.length;
+  const active = queued || animatedQueue || inProgress;
+  const status = hopperHold > 0
+    ? "Imbuto caricato · " + integer.format(moving.length) + " biglie ferme"
+    : active
+      ? "In corso: " + integer.format(inProgress) + " · In attesa: " + integer.format(queued + animatedQueue)
+      : total ? "Campione completato" : "Lancia le biglie per iniziare.";
+  if (byId("status").textContent !== status) byId("status").textContent = status;
+  byId("tails").previousElementSibling.textContent = active ? "Code / con esito" : "Code / lanciate";
+  byId("data").innerHTML = counts.map((count, k) => '<tr><th scope="row">' + k + "</th><td>" +
+    integer.format(count) + "</td><td>" + (expected[k] > 0 && expected[k] < 0.001 ? smallExpectedCount : expectedCount).format(expected[k]) + "</td></tr>").join("");
+  drawBoard(expected);
+  drawChart(expected, completed);
+}
+
+for (const id of physicsControls) byId(id).addEventListener("input", reset);
+function applyGeometryPreset() {
+  const guided = byId("geometry").value === "hex";
+  byId("rows").value = guided ? 14 : 10;
+  byId("bead").value = guided ? 1.8 : 3;
+  byId("peg").max = guided ? 10.5 : 5;
+  byId("peg").value = guided ? 9.8 : 4.5;
+  byId("restitution").value = guided ? 0.60 : 0.30;
+  reset();
+}
+
+byId("geometry").addEventListener("change", applyGeometryPreset);
+byId("normal").addEventListener("change", render);
+byId("one").addEventListener("click", () => launchAnimated(1));
+byId("ten").addEventListener("click", () => launchAnimated(10));
+byId("animated-hundred").addEventListener("click", () => launchAnimated(100));
+byId("hundred").addEventListener("click", () => launchFast(100));
+byId("thousand").addEventListener("click", () => launchFast(1000));
+byId("reset").addEventListener("click", reset);
+applyGeometryPreset();
+const resize = new ResizeObserver(render);
+resize.observe(board);
+resize.observe(chart);
+</script>
+</body>
+</html>
